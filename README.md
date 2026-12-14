@@ -11,6 +11,12 @@ The MP4 input uses the sound track. Scores describe a short speech segment. Accu
 
 ## Evaluation
 
+On the 1,108 scored MELD development MP4s, audio only reached **38.09% accuracy** and **0.2288 macro-F1**. With automatic English transcription enabled, the corresponding results were **44.58%** and **0.2647**. The recognizer contributed usable words on 945 clips. The remaining 163 used the original audio prediction.
+
+The studio enables transcription by default. It corrected 173 audio-only errors and introduced 101 new errors, for a net gain of 72 correct predictions. Joy improved from 22 to 49 correct predictions out of 163. Fear fell from 3 to 2 out of 40 and disgust from 2 to 0 out of 22.
+
+Single-page latency on an 8 GB Apple M1 in headless Chromium was **2.63 seconds median** and **7.65 seconds at the 95th percentile** over 124 warm development clips. Timing covers MP4 audio decoding, WavLM, transcription, and scoring. It excludes file reading, the initial model download, and model initialization.
+
 The [browser development report](public/benchmarks/audio-transcript-dev.json) pairs both predictions on the same original MELD development MP4s using the same browser audio decoder and five-second cutoff as the studio. The combined-mode result includes clips that used the automatic audio fallback. The report includes per-emotion scores and confusion matrices in true-label row order. The [frozen Python release](https://github.com/Divyanshu-Mathur/Project-1-Community-Audio-Visual-Emotion-Recognition-System#final-meld-test-results) has a separate official test result of 44.46% accuracy and 0.2153 macro-F1 on 2,598 scored clips. The transcript model's official test performance is unmeasured.
 
 ## Run locally

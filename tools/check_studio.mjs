@@ -8,7 +8,12 @@ const errors=[];
 async function open(){
  const page=await browser.newPage({viewport:{width:390,height:844}});
  page.on('pageerror',err=>errors.push(err.message));
+ page.on('requestfailed',request=>console.warn(request.url(),request.failure()?.errorText));
  await page.goto(site);
+ await page.waitForSelector('#dev-metrics tr');
+ assert.equal(await page.locator('#use-text').isChecked(),true);
+ assert.equal(await page.locator('#dev-metrics tr').count(),3);
+ assert.match(await page.locator('#dev-coverage').innerText(),/1,108.*163/);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  return page;
 }
@@ -26,7 +31,6 @@ try{
   if(/^https?:/.test(req.url()) && new URL(req.url()).origin!==new URL(site).origin)external.push(req.url());
   if(req.method()!=='GET')methods.push(req.method());
  });
- await page.check('#use-text');
  await page.click('#sample');
  assert.match(await finish(page),/Audio \+ English transcript/);
  assert.ok(await page.locator('#transcript').innerText());

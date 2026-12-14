@@ -74,11 +74,6 @@ async function showDevelopmentResults() {
   const response = await fetch('./benchmarks/audio-transcript-dev.json');
   if (!response.ok) throw new Error('Development results unavailable.');
   const report = await response.json();
-  if (report.status === 'running') {
-    $('dev-metrics').closest('table').hidden = true;
-    $('dev-coverage').textContent = 'The comparison is running on 1,108 available MELD development clips.';
-    return;
-  }
   for (const [label, metrics] of [
     ['Audio only', report.audio_only],
     ['Audio + transcript', report.audio_plus_transcript],
@@ -89,6 +84,13 @@ async function showDevelopmentResults() {
       row.insertCell().textContent = value;
     }
   }
+  report.labels.forEach((emotion, index) => {
+    const row = $('dev-emotions').insertRow();
+    const count = report.audio_only.per_emotion[emotion].support;
+    const audio = report.audio_only.confusion_matrix[index][index];
+    const combined = report.audio_plus_transcript.confusion_matrix[index][index];
+    for (const value of [emotion, count, audio, combined]) row.insertCell().textContent = value;
+  });
   $('dev-coverage').textContent = report.scored.toLocaleString('en-US') + ' clips scored from ' +
     report.annotated.toLocaleString('en-US') + ' annotations. The transcript setting used audio alone on ' +
     report.mode_counts.fallback + ' clips.';
