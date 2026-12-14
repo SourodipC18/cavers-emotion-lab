@@ -1,13 +1,21 @@
 # CAVERS Emotion Lab
 
-[Open the inference studio](https://cavers-emotion-lab.vercel.app/#studio). Choose the included speech sample, an audio file, or an MP4 with sound. The browser scores the first five seconds for anger, disgust, fear, joy, neutral, sadness, and surprise. Inference and English transcription run on your device.
+[Open the inference studio](https://cavers-emotion-lab.vercel.app/#studio). Choose the included speech sample, an audio file, or a video with sound. The browser scores speech throughout the clip for anger, disgust, fear, joy, neutral, sadness, and surprise. Inference and English transcription run on your device.
+
+## Full-video analysis
+
+Choose **Analyze entire clip** for files up to 64 MiB and 10 minutes. Clear the checkbox to score the first five seconds. The browser tries its built-in audio decoder first. If it cannot read the track, a local FFmpeg WebAssembly worker downloads about 31 MiB of code and extracts mono audio at 16 kHz. MP4, MOV, WebM, AVI and MKV files with sound were tested in Chromium. Codec support and available device memory can vary.
+
+For clips longer than five seconds, the timeline advances four seconds at a time. Each window covers up to five seconds, including the final partial window. Select a window to play its audio and inspect all seven scores and any recognized words. **Overall scores** averages the scores by newly covered duration, so the shared second adds no extra weight. **Download JSON** saves timestamps in seconds, label order, scores, transcripts and fallback reasons. **Stop** ends analysis after the current operation.
+
+Video analysis uses the sound track. Silent footage has no speech evidence. The model does not analyze faces or identify individual speakers. The benchmark below evaluates short clips. Full-video accuracy has yet to be measured.
 
 ## What the two modes use
 
 - **Audio only** uses the first four WavLM Base layers, pools the speech representation over time, and runs the original seven-class classifier. Its first model download is about 83 MiB.
 - **Audio + English transcript** also recognizes words with Vosk small-en-us-0.15. A second classifier combines the same pooled speech representation with word and word-pair features. The studio shows the recognized words. If none are usable or the speech recognizer fails, it displays the audio-only result and the reason. The complete model download is about 130 MiB. For other languages, choose audio only.
 
-The MP4 input uses the sound track. Scores describe a short speech segment. Accuracy on conversations outside MELD, other languages, music, and multi-speaker uploads has not been measured.
+Accuracy on conversations outside MELD, other languages, music, and multi-speaker uploads has not been measured.
 
 ## Old vs new version comparison
 

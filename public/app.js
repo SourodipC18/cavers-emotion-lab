@@ -1,4 +1,4 @@
-import {decodeClip} from './decode.js';
+import {readMedia} from './decode.js';
 const $=id=>document.getElementById(id);
 const labels=['anger','disgust','fear','joy','neutral','sadness','surprise'];
 const stats=[[343,28.28,.3374],[67,1.49,.0174],[50,0,0],[400,16.5,.1910],[1252,73.56,.6352],[208,8.17,.1118],[278,19.06,.2146]];
@@ -37,35 +37,127 @@ function draw(){
  ctx.stroke();
 }
 new ResizeObserver(draw).observe($('wave'));showScores(null);
-async function run(file){
- const player=$('player');
- const useText=$('use-text').checked;
- $('file').disabled=$('sample').disabled=$('use-text').disabled=true;
- $('recognized').hidden=true;$('transcript').textContent='';
- player.pause();player.removeAttribute('src');player.hidden=true;
- if(url){URL.revokeObjectURL(url);url=null;}
- showScores(null);samples=null;draw();$('duration').textContent='5.0 s';
- const status=text=>{$('status').textContent=text;};
- try{
-  status('Reading clip…');
-  if(!file){const r=await fetch('./assets/demo.wav');if(!r.ok)throw new Error('Demo audio unavailable.');file=new File([await r.blob()],'LibriSpeech sample.wav',{type:'audio/wav'});}
-  if(file.size>64*1024**2)throw new Error('Choose a clip under 64 MiB.');
-  try {samples=await decodeClip(await file.arrayBuffer());}
-  catch {throw new Error('This browser could not decode the audio. Try a WAV file or an MP4 with sound.');}
-  draw();$('duration').textContent=(samples.length/16000).toFixed(2)+' s';
-  url=URL.createObjectURL(file);player.src=url;player.hidden=false;
-  status('Loading inference engine…');
-  const {classify}=await import('./classify.js');
-  const result=await classify(samples,useText,status);
+let job;
+const player = $('player');
+const status = message => { $('status').textContent = message; };
+$('cancel').onclick = () => {
+  job.abort();
+  status('Stopping after the current operation…');
+};
+
+function display(result, title) {
   showScores(result.scores);
-  const mode=result.mode==='combined'?'Audio + English transcript':'Audio only';
-  if(result.text){
-   $('transcript').textContent=result.text;
-   $('recognized').hidden=false;
+  $('recognized').hidden = !result.text;
+  $('transcript').textContent = result.text || '';
+  const mode = result.mode === 'combined' ? 'Audio + English transcript' : 'Audio only';
+  status([title, mode, result.reason].filter(Boolean).join(' · '));
+}
+
+function clock(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+}
+
+function showTimeline(report, name) {
+  const {windows, scores} = report;
+  if (windows.length === 1) {
+    display(windows[0], name);
+    return;
   }
-  status(file.name+' · '+mode+(result.reason?' · '+result.reason:''));
- }catch(e){status(e.message||'Prediction failed.');}
- finally{$('file').disabled=$('sample').disabled=$('use-text').disabled=false;$('file').value='';}
+  const combined = windows.filter(item => item.mode === 'combined').length;
+  const buttons = [];
+  function select(index) {
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    player.pause();
+    player.ontimeupdate = null;
+    if (index === null) {
+      showScores(scores);
+      $('recognized').hidden = true;
+      $('transcript').textContent = '';
+      status(name + ' · Overall · ' + windows.length + ' windows · ' + combined + ' with transcript');
+      return;
+    }
+    const item = windows[index];
+    display(item, 'Window ' + (index + 1));
+    player.currentTime = item.start;
+    player.ontimeupdate = () => {
+      if (player.currentTime >= item.end) {
+        player.pause();
+        player.ontimeupdate = null;
+      }
+    };
+    player.play().catch(() => status('Scores available. Playback unavailable for this format.'));
+  }
+  windows.forEach((item, index) => {
+    const button = document.createElement('button');
+    const range = document.createElement('small');
+    range.textContent = clock(item.start) + ' – ' + clock(item.end);
+    const top = Math.max(...item.scores);
+    button.append(range, labels[item.scores.indexOf(top)] + ' · ' + (top * 100).toFixed(1) + '%');
+    button.onclick = () => select(index);
+    buttons.push(button);
+    $('windows').append(button);
+  });
+  $('timeline').hidden = false;
+  $('overview').onclick = () => select(null);
+  $('download').onclick = () => {
+    const data = JSON.stringify({file: name, labels, ...report}, null, 2);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+    link.download = 'emotion-timeline.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  select(null);
+}
+
+async function run(file) {
+  job = new AbortController();
+  const {signal} = job;
+  const controls = ['file', 'sample', 'use-text', 'full'];
+  controls.forEach(id => { $(id).disabled = true; });
+  $('cancel').hidden = false;
+  $('timeline').hidden = $('recognized').hidden = true;
+  $('windows').replaceChildren();
+  $('overview').onclick = $('download').onclick = null;
+  $('transcript').textContent = '';
+  player.pause();
+  player.ontimeupdate = null;
+  player.removeAttribute('src');
+  player.hidden = true;
+  if (url) URL.revokeObjectURL(url);
+  showScores(null);
+  samples = null;
+  draw();
+  $('duration').textContent = '—';
+  const progress = message => { if (!signal.aborted) status(message); };
+  try {
+    progress('Reading clip…');
+    if (!file) {
+      const response = await fetch('./assets/demo.wav', {signal});
+      if (!response.ok) throw new Error('Demo audio unavailable.');
+      file = new File([await response.blob()], 'LibriSpeech sample.wav', {type:'audio/wav'});
+    }
+    if (file.size > 64 * 1024 ** 2) throw new Error('Choose a clip up to 64 MiB.');
+    const media = await readMedia(file, $('full').checked, progress);
+    signal.throwIfAborted();
+    samples = media.samples;
+    draw();
+    $('duration').textContent = (samples.length / 16000).toFixed(2) + ' s';
+    url = URL.createObjectURL(media.playback);
+    player.src = url;
+    player.hidden = false;
+    const {analyze} = await import('./timeline.js');
+    const report = await analyze(samples, $('use-text').checked, progress, signal);
+    signal.throwIfAborted();
+    showTimeline(report, file.name);
+  } catch (error) {
+    status(signal.aborted ? 'Analysis stopped.' : error.message || 'Prediction failed.');
+  } finally {
+    controls.forEach(id => { $(id).disabled = false; });
+    $('cancel').hidden = true;
+    $('file').value = '';
+  }
 }
 $('file').addEventListener('change',()=>{if($('file').files[0])run($('file').files[0]);});
 $('sample').addEventListener('click',()=>run(null));

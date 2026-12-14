@@ -7,7 +7,7 @@ export async function classify(samples, useText, progress) {
   const {scores, embedding} = await infer(samples, progress);
   if (!useText) return {scores, mode:'audio'};
   try {
-    progress('Transcribing the first five seconds…');
+    progress('Transcribing speech…');
     const text = await transcribe(samples);
     const combined = text && await fusedScores(embedding, text, labels);
     if (combined) return {scores:combined, audio:scores, text, mode:'combined'};
