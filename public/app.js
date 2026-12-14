@@ -1,3 +1,4 @@
+import {decodeClip} from './decode.js';
 const $=id=>document.getElementById(id);
 const labels=['anger','disgust','fear','joy','neutral','sadness','surprise'];
 const stats=[[343,28.28,.3374],[67,1.49,.0174],[50,0,0],[400,16.5,.1910],[1252,73.56,.6352],[208,8.17,.1118],[278,19.06,.2146]];
@@ -37,7 +38,10 @@ function draw(){
 }
 new ResizeObserver(draw).observe($('wave'));showScores(null);
 async function run(file){
- const player=$('player');$('file').disabled=$('sample').disabled=true;
+ const player=$('player');
+ const useText=$('use-text').checked;
+ $('file').disabled=$('sample').disabled=$('use-text').disabled=true;
+ $('recognized').hidden=true;$('transcript').textContent='';
  player.pause();player.removeAttribute('src');player.hidden=true;
  if(url){URL.revokeObjectURL(url);url=null;}
  showScores(null);samples=null;draw();$('duration').textContent='5.0 s';
@@ -46,20 +50,49 @@ async function run(file){
   status('Reading clip…');
   if(!file){const r=await fetch('./assets/demo.wav');if(!r.ok)throw new Error('Demo audio unavailable.');file=new File([await r.blob()],'LibriSpeech sample.wav',{type:'audio/wav'});}
   if(file.size>64*1024**2)throw new Error('Choose a clip under 64 MiB.');
-  let decoded;
-  try {decoded=await new OfflineAudioContext(1,1,16000).decodeAudioData(await file.arrayBuffer());}
+  try {samples=await decodeClip(await file.arrayBuffer());}
   catch {throw new Error('This browser could not decode the audio. Try a WAV file or an MP4 with sound.');}
-  const n=Math.min(80000,decoded.length);
-  samples=new Float32Array(n);
-  for(let c=0;c<decoded.numberOfChannels;c++){const ch=decoded.getChannelData(c);for(let i=0;i<n;i++)samples[i]+=ch[i]/decoded.numberOfChannels;}
-  draw();$('duration').textContent=(n/16000).toFixed(2)+' s';
+  draw();$('duration').textContent=(samples.length/16000).toFixed(2)+' s';
   url=URL.createObjectURL(file);player.src=url;player.hidden=false;
   status('Loading inference engine…');
-  const {infer}=await import('./engine.js');
-  const scores=await infer(samples,status);
-  showScores(scores);status(file.name+' · audio prediction');
+  const {classify}=await import('./classify.js');
+  const result=await classify(samples,useText,status);
+  showScores(result.scores);
+  const mode=result.mode==='combined'?'Audio + English transcript':'Audio only';
+  if(result.text){
+   $('transcript').textContent=result.text;
+   $('recognized').hidden=false;
+  }
+  status(file.name+' · '+mode+(result.reason?' · '+result.reason:''));
  }catch(e){status(e.message||'Prediction failed.');}
- finally{$('file').disabled=$('sample').disabled=false;$('file').value='';}
+ finally{$('file').disabled=$('sample').disabled=$('use-text').disabled=false;$('file').value='';}
 }
 $('file').addEventListener('change',()=>{if($('file').files[0])run($('file').files[0]);});
 $('sample').addEventListener('click',()=>run(null));
+
+async function showDevelopmentResults() {
+  const response = await fetch('./benchmarks/audio-transcript-dev.json');
+  if (!response.ok) throw new Error('Development results unavailable.');
+  const report = await response.json();
+  if (report.status === 'running') {
+    $('dev-metrics').closest('table').hidden = true;
+    $('dev-coverage').textContent = 'The comparison is running on 1,108 available MELD development clips.';
+    return;
+  }
+  for (const [label, metrics] of [
+    ['Audio only', report.audio_only],
+    ['Audio + transcript', report.audio_plus_transcript],
+    ['Always neutral', report.always_neutral],
+  ]) {
+    const row = $('dev-metrics').insertRow();
+    for (const value of [label, (100 * metrics.accuracy).toFixed(2) + '%', metrics.macro_f1.toFixed(4)]) {
+      row.insertCell().textContent = value;
+    }
+  }
+  $('dev-coverage').textContent = report.scored.toLocaleString('en-US') + ' clips scored from ' +
+    report.annotated.toLocaleString('en-US') + ' annotations. The transcript setting used audio alone on ' +
+    report.mode_counts.fallback + ' clips.';
+}
+showDevelopmentResults().catch(() => {
+  $('dev-coverage').textContent = 'The development report could not be loaded.';
+});

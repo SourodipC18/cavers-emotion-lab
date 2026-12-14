@@ -1,0 +1,7 @@
+{
+  "name": "cavers-browser-evaluation",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

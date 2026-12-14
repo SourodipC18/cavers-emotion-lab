@@ -1,0 +1,15 @@
+{
+  "mode": "audio",
+  "reason": "selected_policy",
+  "emotion": "neutral",
+  "scores": {
+    "anger": 0.05249568106100317,
+    "disgust": 0.004272298481102806,
+    "fear": 4.55276846742556e-05,
+    "joy": 0.005778537694617293,
+    "neutral": 0.6280824550764419,
+    "sadness": 0.28259052877276825,
+    "surprise": 0.02673497122939226
+  },
+  "bundle_sha256": "f745eed6012565d95d4adba3206dd870275de23342ecc447e443745f0092445e"
+}

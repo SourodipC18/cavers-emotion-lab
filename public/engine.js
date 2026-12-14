@@ -36,5 +36,5 @@ export async function infer(samples,progress){
   const result=await session.run({wave:new ort.Tensor('float32',wave,[1,size]),mask:new ort.Tensor('int64',mask,[1,size])});
   const scores=Array.from(result.scores.data);
   if(scores.length!==7 || scores.some(x=>!Number.isFinite(x)) || Math.abs(scores.reduce((a,b)=>a+b,0)-1)>0.001) throw new Error('Invalid model output.');
-  return scores;
+  return {scores, embedding: result["/Div_7_output_0"].data};
 }

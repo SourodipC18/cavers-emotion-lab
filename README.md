@@ -1,7 +1,41 @@
 # CAVERS Emotion Lab
 
-[Open the live demo](https://cavers-emotion-lab.vercel.app). Choose the included speech sample or a browser-decodable audio file or MP4 with sound. The browser scores up to five seconds of speech on the device and displays seven emotion probabilities. The first run downloads about 83 MiB of assets.
+[Open the inference studio](https://cavers-emotion-lab.vercel.app/#studio). Choose the included speech sample, an audio file, or an MP4 with sound. The browser scores the first five seconds for anger, disgust, fear, joy, neutral, sadness, and surprise. Inference and English transcription run on your device.
 
-The static site in `public/` includes the trained four-layer WavLM audio model and classifier exported for ONNX Runtime Web. The benchmark displayed on the page describes the frozen Python release. The Python release also supports video fallback. See the [training and evaluation repository](https://github.com/Divyanshu-Mathur/Project-1-Community-Audio-Visual-Emotion-Recognition-System).
+## What the two modes use
 
-To run locally, use `python3 -m http.server 8768 --directory public` and open http://localhost:8768. Vercel serves the same static directory without a build step. Sample and software credits are included on the site.
+- **Audio only** uses the first four WavLM Base layers, pools the speech representation over time, and runs the original seven-class classifier. Its first model download is about 83 MiB.
+- **Audio + English transcript** also recognizes words with Vosk small-en-us-0.15. A second classifier combines the same pooled speech representation with word and word-pair features. The studio shows the recognized words. If none are usable or the speech recognizer fails, it displays the audio-only result and the reason. The complete model download is about 130 MiB. For other languages, choose audio only.
+
+The MP4 input uses the sound track. Scores describe a short speech segment. Accuracy on conversations outside MELD, other languages, music, and multi-speaker uploads has not been measured.
+
+## Evaluation
+
+The [browser development report](public/benchmarks/audio-transcript-dev.json) pairs both predictions on the same original MELD development MP4s using the same browser audio decoder and five-second cutoff as the studio. The combined-mode result includes clips that used the automatic audio fallback. The report includes per-emotion scores and confusion matrices in true-label row order. The [frozen Python release](https://github.com/Divyanshu-Mathur/Project-1-Community-Audio-Visual-Emotion-Recognition-System#final-meld-test-results) has a separate official test result of 44.46% accuracy and 0.2153 macro-F1 on 2,598 scored clips. The transcript model's official test performance is unmeasured.
+
+## Run locally
+
+Serve the static site with `python3 -m http.server 8768 --bind 127.0.0.1 --directory public` and open <http://127.0.0.1:8768/>. Vercel serves the same directory without a build step. The bundled audio, runtime, and speech model credits are in [software credits](public/assets/licenses.txt) and the site footer.
+
+## Reproduce the classifier and comparison
+
+The transcript classifier was fit on the 9,988 available MELD training utterances, with the annotated training text and Phase 3 WavLM speech caches. Standardization and the word vocabulary are fitted on training inputs. Each feature block is L2-normalized. The multinomial logistic classifier uses C=4. In development and on the live site, only automatically recognized English words from the first five seconds are available.
+
+1. Prepare the annotation CSV and Phase 3 WavLM frame caches following the [training repository](https://github.com/Divyanshu-Mathur/Project-1-Community-Audio-Visual-Emotion-Recognition-System). Use its speech requirements for the Python commands.
+2. Fit and export the text and audio classifier.
+
+   ```sh
+   python tools/train_transcript_head.py --metadata /path/to/annotations \
+     --cache /path/to/embeddings/speech --output public/assets/transcript-head.json
+   ```
+
+3. Start the local site. Install the evaluation dependency and point `CAVERS_BROWSER` at a compatible Chromium executable. Supply the official development MP4 directory. The evaluator handles files locally and resumes from an existing JSONL. Use a fresh predictions file for each model version.
+
+   ```sh
+   npm install --prefix tools
+   node tools/evaluate_dev.mjs http://127.0.0.1:8768/ /path/to/dev_splits_complete dev-predictions.jsonl
+   python tools/score_dev.py --metadata /path/to/dev_sent_emo.csv \
+     --predictions dev-predictions.jsonl --output public/benchmarks/audio-transcript-dev.json
+   ```
+
+For a studio smoke test, run `node tools/check_studio.mjs http://127.0.0.1:8768/ /path/to/english-speech.mp4` after installing the evaluation dependency. The checks exercise the sample, optional MP4 input, audio parity, silence, invalid media, and a failed speech-model download.
