@@ -9,11 +9,38 @@
 
 The MP4 input uses the sound track. Scores describe a short speech segment. Accuracy on conversations outside MELD, other languages, music, and multi-speaker uploads has not been measured.
 
+## Old vs new version comparison
+
+The new default combines speech with an automatic English transcript. It correctly classified **72 more clips** across the same 1,108 MELD development videos. Both versions used the first five seconds of each audio track.
+
+| Metric | Old · audio only | New · audio + transcript | Change |
+| --- | ---: | ---: | ---: |
+| Accuracy | 38.09% | **44.58%** | +6.50 percentage points |
+| Macro-F1 | 0.2288 | **0.2647** | +0.0359 |
+| Correct predictions | 422 | **494** | +72 |
+| First model download | ~83 MiB | ~130 MiB | ~47 MiB more |
+
+Changes use unrounded scores. Macro-F1 gives each emotion equal weight. The new version corrected 173 previous errors and introduced 101 new ones. It used recognized words on 945 clips and automatically fell back to audio alone on 163.
+
+### Correct predictions by emotion
+
+| Emotion | Clips | Old | New | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Anger | 153 | 45 | 49 | +4 |
+| Disgust | 22 | 2 | 0 | -2 |
+| Fear | 40 | 3 | 2 | -1 |
+| Joy | 163 | 22 | 49 | +27 |
+| Neutral | 469 | 303 | 338 | +35 |
+| Sadness | 111 | 13 | 14 | +1 |
+| Surprise | 150 | 34 | 42 | +8 |
+
+Neutral and joy accounted for the largest gains. Fear and disgust remain weak, with only 2 of 40 fear clips and 0 of 22 disgust clips identified correctly.
+
+To compare both versions on your own clip, run it once with **Use English transcript** selected, then clear the checkbox and choose the same clip again. The studio displays the recognized words and flags any fallback.
+
+[View the live comparison](https://cavers-emotion-lab.vercel.app/#results) · [Compare the two releases on GitHub](https://github.com/SourodipC18/cavers-emotion-lab/compare/29d7e72...5682aa4)
+
 ## Evaluation
-
-On the 1,108 scored MELD development MP4s, audio only reached **38.09% accuracy** and **0.2288 macro-F1**. With automatic English transcription enabled, the corresponding results were **44.58%** and **0.2647**. The recognizer contributed usable words on 945 clips. The remaining 163 used the original audio prediction.
-
-The studio enables transcription by default. It corrected 173 audio-only errors and introduced 101 new errors, for a net gain of 72 correct predictions. Joy improved from 22 to 49 correct predictions out of 163. Fear fell from 3 to 2 out of 40 and disgust from 2 to 0 out of 22.
 
 Single-page latency on an 8 GB Apple M1 in headless Chromium was **2.63 seconds median** and **7.65 seconds at the 95th percentile** over 124 warm development clips. Timing covers MP4 audio decoding, WavLM, transcription, and scoring. It excludes file reading, the initial model download, and model initialization.
 

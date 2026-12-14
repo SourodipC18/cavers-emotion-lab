@@ -8,3 +8,5 @@ footer a{color:var(--lime)}.file:has(:disabled),button:disabled{opacity:.6;curso
 #recognized h3{margin:0;font-size:.88rem}
 #transcript{margin:4px 0;overflow-wrap:anywhere}
 #results h3{margin-top:32px}
+
+#results a{color:var(--lime)}#results strong{color:#f2f5f7}@media(max-width:480px){nav{font-size:.8rem}nav a{font-size:.8rem}#results table{font-size:.85rem}#results th,#results td{padding:7px 4px}}

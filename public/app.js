@@ -75,8 +75,8 @@ async function showDevelopmentResults() {
   if (!response.ok) throw new Error('Development results unavailable.');
   const report = await response.json();
   for (const [label, metrics] of [
-    ['Audio only', report.audio_only],
-    ['Audio + transcript', report.audio_plus_transcript],
+    ['Old · audio only', report.audio_only],
+    ['New · audio + transcript', report.audio_plus_transcript],
     ['Always neutral', report.always_neutral],
   ]) {
     const row = $('dev-metrics').insertRow();
