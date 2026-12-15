@@ -10,9 +10,12 @@ async function open(){
  page.on('pageerror',err=>errors.push(err.message));
  page.on('requestfailed',request=>console.warn(request.url(),request.failure()?.errorText));
  await page.goto(site);
+ assert.equal(await page.inputValue('#source'), 'speech');
+ assert.equal(await page.locator('#full').isChecked(), true);
  await page.waitForSelector('#dev-metrics tr');
  assert.equal(await page.locator('#use-text').isChecked(),true);
- assert.equal(await page.locator('#dev-metrics tr').count(),3);
+ assert.equal(await page.locator('#dev-metrics tr').count(),4);
+ assert.match(await page.locator('#fusion-results').innerText(),/494.*493.*992.*116/);
  assert.match(await page.locator('#dev-coverage').innerText(),/1,108.*163/);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  return page;
@@ -46,6 +49,7 @@ try{
  assert.ok(delta<.015); console.log('Audio parity',ref.emotion,delta);
  await page.check('#use-text');
  if (mp4) {
+   await page.uncheck('#full');
    await page.locator('#file').setInputFiles(mp4);
    assert.match(await finish(page),/Audio \+ English transcript/);
    console.log('MP4',await page.locator('#winner').innerText(),await page.locator('#transcript').innerText());

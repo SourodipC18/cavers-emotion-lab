@@ -15,15 +15,16 @@
 <div id="windows"></div>
 <button id="overview">Overall scores</button>
 </section></section>
-<section id="results"><p class="eyebrow">MELD · browser evaluation</p><h2>Old vs new version</h2>
-<p>The original model used speech alone. The new default also uses the English words it recognizes and shows them alongside the scores. When it finds no usable words, it falls back to audio alone.</p>
-<p><strong>72 more correct predictions</strong> on the same 1,108 MELD development clips. Accuracy rose by 6.50 percentage points. Both versions analyzed up to five seconds per clip.</p>
+<section id="results"><p class="eyebrow">MELD · browser evaluation</p><h2>Browser model comparison</h2>
+<p>Speech with English transcription is the default. Speech + face adds facial expressions when a face is visible.</p>
+<p>Adding English transcripts to audio yielded <strong>72 more correct predictions</strong> on 1,108 MELD development clips, a gain of 6.50 percentage points. Each mode used up to five seconds per clip.</p>
 <table><thead><tr><th>Browser mode</th><th>Accuracy</th><th>Macro-F1</th></tr></thead><tbody id="dev-metrics"></tbody></table>
+<p id="fusion-results"></p>
 <p id="dev-coverage" class="hint"></p>
 <p class="hint">Macro-F1 gives each emotion equal weight. Changes use unrounded scores. <a href="https://github.com/SourodipC18/cavers-emotion-lab#old-vs-new-version-comparison">Full comparison on GitHub</a></p>
-<details><summary>Correct predictions by emotion</summary>
+<details><summary>Correct predictions by emotion · audio vs transcript</summary>
 <table><thead><tr><th>Emotion</th><th>Clips</th><th>Audio only</th><th>With transcript</th></tr></thead><tbody id="dev-emotions"></tbody></table>
 <p class="hint">Neutral and joy gained the most correct predictions. Fear and disgust lost ground.</p></details>
 <h3>Frozen audio release · official test split</h3><div class="stats"><article><strong>44.46%</strong><span>Scored-clip accuracy</span></article><article><strong>0.2153</strong><span>Macro-F1</span></article><article><strong>99.54%</strong><span>Coverage · 2,598 / 2,610</span></article></div>
-<p>The frozen Python release scored every prediction through audio. Always choosing neutral scored 48.19% accuracy and 0.0929 macro-F1. Twelve clips exceeded the frozen audio limit. The current Python predictor handles all twelve.</p><details><summary>Performance by emotion</summary><table><thead><tr><th>Emotion</th><th>Clips</th><th>Recall</th><th>F1</th></tr></thead><tbody id="metrics"></tbody></table></details><p class="hint">These test scores apply to the frozen Python release. The browser comparison uses the development split.</p></section></main>
+<p>The frozen Python release scored every prediction through audio. Always choosing neutral scored 48.19% accuracy and 0.0929 macro-F1. Twelve clips exceeded the frozen audio limit. The current Python predictor handles all twelve.</p><details><summary>Performance by emotion</summary><table><thead><tr><th>Emotion</th><th>Clips</th><th>Recall</th><th>F1</th></tr></thead><tbody id="metrics"></tbody></table></details><p class="hint">These test scores apply to the frozen Python release. The browser results cover the first five seconds of development clips. Accuracy over entire videos is unmeasured.</p></section></main>
 <footer>CAVERS · Community Audio-Visual Emotion Recognition System<p>Demo audio · LibriSpeech 2277-149896-0026, first five seconds. V. Panayotov et al. <a href="https://www.openslr.org/12/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="assets/licenses.txt">Software credits</a></p></footer><script type="module" src="app.js"></script></body></html>

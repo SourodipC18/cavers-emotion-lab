@@ -207,12 +207,15 @@ $('file').addEventListener('change',()=>{if($('file').files[0])run($('file').fil
 $('sample').addEventListener('click',()=>run(null));
 
 async function showDevelopmentResults() {
-  const response = await fetch('./benchmarks/audio-transcript-dev.json');
-  if (!response.ok) throw new Error('Development results unavailable.');
-  const report = await response.json();
+  const [report, fusion] = await Promise.all(['audio-transcript-dev', 'fusion-dev'].map(async name => {
+    const response = await fetch('./benchmarks/' + name + '.json');
+    if (!response.ok) throw new Error('Development results unavailable.');
+    return response.json();
+  }));
   for (const [label, metrics] of [
     ['Old · audio only', report.audio_only],
-    ['New · audio + transcript', report.audio_plus_transcript],
+    ['Audio + transcript', report.audio_plus_transcript],
+    ['Speech + face', fusion.combined],
     ['Always neutral', report.always_neutral],
   ]) {
     const row = $('dev-metrics').insertRow();
@@ -220,6 +223,9 @@ async function showDevelopmentResults() {
       row.insertCell().textContent = value;
     }
   }
+  $('fusion-results').textContent = 'Adding facial scores improved macro-F1 but reduced correct predictions from ' +
+    fusion.speech.correct + ' to ' + fusion.combined.correct + '. A face was detected in ' + fusion.faces +
+    ' clips. The other ' + fusion.speech_fallback + ' used speech alone.';
   report.labels.forEach((emotion, index) => {
     const row = $('dev-emotions').insertRow();
     const count = report.audio_only.per_emotion[emotion].support;

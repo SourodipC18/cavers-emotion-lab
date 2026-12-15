@@ -1,6 +1,6 @@
 # CAVERS Emotion Lab
 
-[Open the inference studio](https://cavers-emotion-lab.vercel.app/#studio). Choose the included speech sample, an audio file, or a video with sound. The browser scores speech throughout the clip for anger, disgust, fear, joy, neutral, sadness, and surprise. Inference and English transcription run on your device.
+[Open the inference studio](https://cavers-emotion-lab.vercel.app/#studio). Choose the included speech sample, an audio file, or a video. Silent videos can use the facial expression mode. The browser scores speech throughout the clip for anger, disgust, fear, joy, neutral, sadness, and surprise. Inference and English transcription run on your device.
 
 ## Full-video analysis
 
@@ -10,7 +10,7 @@ For clips longer than five seconds, the timeline advances four seconds at a time
 
 Choose **Facial expressions only** for browser-playable video, including silent clips. YuNet detects the highest-confidence face at each window midpoint. MobileFaceNet estimates seven expressions from an eye-aligned crop. A missing face leaves the window unscored. The visible face may belong to a listener. The studio does not identify individuals. The benchmark below evaluates short clips. Full-video accuracy has yet to be measured.
 
-## What the two modes use
+## Speech options
 
 - **Audio only** uses the first four WavLM Base layers, pools the speech representation over time, and runs the original seven-class classifier. Its first model download is about 83 MiB.
 - **Audio + English transcript** also recognizes words with Vosk small-en-us-0.15. A second classifier combines the same pooled speech representation with word and word-pair features. The studio shows the recognized words. If none are usable or the speech recognizer fails, it displays the audio-only result and the reason. The complete model download is about 130 MiB. For other languages, choose audio only.
@@ -90,3 +90,25 @@ For a studio smoke test, run `node tools/check_studio.mjs http://127.0.0.1:8768/
 The colored strip shows the top prediction for each window in chronological order. Select a segment or its timestamp to inspect the seven scores, play the interval and compare the speech and face labels when both contributed. The legend counts windows, including unscored ones. The overall label comes from duration-weighted scores.
 
 Download CSV for window times, top labels, speech modes, face availability and final scores. JSON also includes recognized words, source scores and fallback reasons. Both formats work for a single window.
+
+## Phase 6 · Accuracy validation
+
+The browser comparison pairs the existing speech predictions with a new midpoint frame from each of the same 1,108 MELD development clips. Each input covers at most five seconds.
+
+| Mode | Scored clips | Correct | Accuracy | Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Speech with English transcription | 1,108 | 494 | 44.58% | 0.2647 |
+| Speech + face | 1,108 | 493 | 44.49% | 0.2714 |
+| Speech on the detected-face subset | 992 | 446 | 44.96% | 0.2654 |
+| Face only on that subset | 992 | 272 | 27.42% | 0.1602 |
+
+Speech + face used the speech prediction alone for 116 windows without a clear face. The small macro-F1 improvement came with one fewer correct prediction. Speech with English transcription stays selected by default. These labels describe the speaking character, who can be off screen. The face-only numbers measure agreement with those labels. Accuracy on long videos and the official test split remains unmeasured for the combined model.
+
+After generating the speech predictions in the evaluation instructions, use a separate output file for facial scores. The comparison rejects missing, duplicate and mismatched clip IDs.
+
+```sh
+CAVERS_FACES=1 node tools/evaluate_dev.mjs http://127.0.0.1:8768/ /path/to/dev_splits_complete faces.jsonl
+python tools/score_fusion.py --metadata /path/to/dev_sent_emo.csv --speech dev-predictions.jsonl --faces faces.jsonl --output public/benchmarks/fusion-dev.json
+```
+
+[View the full comparison and confusion matrices](public/benchmarks/fusion-dev.json).
