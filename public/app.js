@@ -102,6 +102,10 @@ function showTimeline(report, name) {
     }
     const item = windows[index];
     display(item, 'Window ' + (index + 1));
+    if (player.readyState === 0) {
+      status('Scores available. Playback unavailable for this format.');
+      return;
+    }
     player.currentTime = item.start;
     player.ontimeupdate = () => {
       if (player.currentTime >= item.end) {
@@ -141,6 +145,7 @@ async function run(file) {
   player.pause();
   player.ontimeupdate = null;
   player.removeAttribute('src');
+  player.load();
   player.hidden = true;
   if (url) URL.revokeObjectURL(url);
   showScores(null);

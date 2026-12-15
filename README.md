@@ -2,6 +2,15 @@
 
 [Open the inference studio](https://cavers-emotion-lab.vercel.app/#studio). Choose the included speech sample, an audio file, or a video. Silent videos can use the facial expression mode. The browser scores speech throughout the clip for anger, disgust, fear, joy, neutral, sadness, and surprise. Inference and English transcription run on your device.
 
+## Using the studio
+
+1. Open the [live studio](https://cavers-emotion-lab.vercel.app/#studio).
+2. Select Speech, Speech + face, or Facial expressions only. Speech uses English transcription when enabled.
+3. Choose a clip. Leave **Analyze entire clip** checked for a timeline, or clear it for a five-second preview.
+4. Select a timeline segment to inspect its scores and play the interval. Download the results as CSV or JSON.
+
+Processing happens in the browser. The first run downloads model files. Video formats supported for audio extraction include MP4, MOV, WebM, AVI and MKV. Facial analysis needs a video track the browser can play. Predictions estimate expressed emotion and can be incorrect.
+
 ## Full-video analysis
 
 Choose **Analyze entire clip** for files up to 64 MiB and 10 minutes. Clear the checkbox to score the first five seconds. The browser tries its built-in audio decoder first. If it cannot read the track, a local FFmpeg WebAssembly worker downloads about 31 MiB of code and extracts mono audio at 16 kHz. MP4, MOV, WebM, AVI and MKV files with sound were tested in Chromium. Codec support and available device memory can vary.
