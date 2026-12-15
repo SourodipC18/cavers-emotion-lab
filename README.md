@@ -8,7 +8,7 @@ Choose **Analyze entire clip** for files up to 64 MiB and 10 minutes. Clear the 
 
 For clips longer than five seconds, the timeline advances four seconds at a time. Each window covers up to five seconds, including the final partial window. Select a window to play its audio and inspect all seven scores and any recognized words. **Overall scores** averages the scores by newly covered duration, so the shared second adds no extra weight. **Download JSON** saves timestamps in seconds, label order, scores, transcripts and fallback reasons. **Stop** ends analysis after the current operation.
 
-Video analysis uses the sound track. Silent footage has no speech evidence. The model does not analyze faces or identify individual speakers. The benchmark below evaluates short clips. Full-video accuracy has yet to be measured.
+Choose **Facial expressions only** for browser-playable video, including silent clips. YuNet detects the highest-confidence face at each window midpoint. MobileFaceNet estimates seven expressions from an eye-aligned crop. A missing face leaves the window unscored. The visible face may belong to a listener. The studio does not identify individuals. The benchmark below evaluates short clips. Full-video accuracy has yet to be measured.
 
 ## What the two modes use
 

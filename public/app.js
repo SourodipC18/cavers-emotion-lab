@@ -38,6 +38,13 @@ function draw(){
 }
 new ResizeObserver(draw).observe($('wave'));showScores(null);
 let job;
+function setSource() {
+  const visual = $('source').value === 'face';
+  $('use-text').disabled = $('sample').disabled = visual;
+  $('face-hint').hidden = !visual;
+}
+$('source').onchange = setSource;
+setSource();
 const player = $('player');
 const status = message => { $('status').textContent = message; };
 $('cancel').onclick = () => {
@@ -49,7 +56,8 @@ function display(result, title) {
   showScores(result.scores);
   $('recognized').hidden = !result.text;
   $('transcript').textContent = result.text || '';
-  const mode = result.mode === 'combined' ? 'Audio + English transcript' : 'Audio only';
+  const mode = result.mode === 'face' ? 'Facial expression' : result.mode === 'combined' ? 'Audio + English transcript' : 'Audio only';
+  if (!result.scores) $('winner').textContent = 'No clear face';
   status([title, mode, result.reason].filter(Boolean).join(' · '));
 }
 
@@ -64,7 +72,7 @@ function showTimeline(report, name) {
     display(windows[0], name);
     return;
   }
-  const combined = windows.filter(item => item.mode === 'combined').length;
+  const scored = windows.filter(item => item.scores).length;
   const buttons = [];
   function select(index) {
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
@@ -74,7 +82,8 @@ function showTimeline(report, name) {
       showScores(scores);
       $('recognized').hidden = true;
       $('transcript').textContent = '';
-      status(name + ' · Overall · ' + windows.length + ' windows · ' + combined + ' with transcript');
+      if (!scores) $('winner').textContent = 'No clear face';
+      status(name + ' · Overall · ' + scored + ' of ' + windows.length + ' windows scored');
       return;
     }
     const item = windows[index];
@@ -92,8 +101,11 @@ function showTimeline(report, name) {
     const button = document.createElement('button');
     const range = document.createElement('small');
     range.textContent = clock(item.start) + ' – ' + clock(item.end);
-    const top = Math.max(...item.scores);
-    button.append(range, labels[item.scores.indexOf(top)] + ' · ' + (top * 100).toFixed(1) + '%');
+    button.append(range);
+    if (item.scores) {
+      const top = Math.max(...item.scores);
+      button.append(labels[item.scores.indexOf(top)] + ' · ' + (top * 100).toFixed(1) + '%');
+    } else button.append('No clear face');
     button.onclick = () => select(index);
     buttons.push(button);
     $('windows').append(button);
@@ -114,7 +126,7 @@ function showTimeline(report, name) {
 async function run(file) {
   job = new AbortController();
   const {signal} = job;
-  const controls = ['file', 'sample', 'use-text', 'full'];
+  const controls = ['file', 'sample', 'use-text', 'full', 'source'];
   controls.forEach(id => { $(id).disabled = true; });
   $('cancel').hidden = false;
   $('timeline').hidden = $('recognized').hidden = true;
@@ -130,6 +142,7 @@ async function run(file) {
   samples = null;
   draw();
   $('duration').textContent = '—';
+  let video;
   const progress = message => { if (!signal.aborted) status(message); };
   try {
     progress('Reading clip…');
@@ -139,22 +152,37 @@ async function run(file) {
       file = new File([await response.blob()], 'LibriSpeech sample.wav', {type:'audio/wav'});
     }
     if (file.size > 64 * 1024 ** 2) throw new Error('Choose a clip up to 64 MiB.');
-    const media = await readMedia(file, $('full').checked, progress);
+    const full = $('full').checked;
+    let length;
+    let playback = file;
+    if ($('source').value === 'face') {
+      const {openVideo} = await import('./face.js');
+      video = await openVideo(file, signal);
+      const seconds = full ? video.duration : Math.min(5, video.duration);
+      if (seconds > 600) throw new Error('Choose a video up to 10 minutes or use preview.');
+      length = Math.round(seconds * 16000);
+    } else {
+      const media = await readMedia(file, full, progress);
+      samples = media.samples;
+      playback = media.playback;
+      length = samples.length;
+    }
     signal.throwIfAborted();
-    samples = media.samples;
     draw();
-    $('duration').textContent = (samples.length / 16000).toFixed(2) + ' s';
-    url = URL.createObjectURL(media.playback);
+    $('duration').textContent = (length / 16000).toFixed(2) + ' s';
+    url = URL.createObjectURL(playback);
     player.src = url;
     player.hidden = false;
     const {analyze} = await import('./timeline.js');
-    const report = await analyze(samples, $('use-text').checked, progress, signal);
+    const report = await analyze({samples, video, length}, $('use-text').checked, progress, signal);
     signal.throwIfAborted();
     showTimeline(report, file.name);
   } catch (error) {
     status(signal.aborted ? 'Analysis stopped.' : error.message || 'Prediction failed.');
   } finally {
+    video?.close();
     controls.forEach(id => { $(id).disabled = false; });
+    setSource();
     $('cancel').hidden = true;
     $('file').value = '';
   }

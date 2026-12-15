@@ -18,3 +18,7 @@ footer a{color:var(--lime)}.file:has(:disabled),button:disabled{opacity:.6;curso
 #windows button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 #windows small{display:block;color:var(--sub);font-variant-numeric:tabular-nums}
 #status{overflow-wrap:anywhere}
+.analysis{display:flex;align-items:center;gap:12px;margin-top:18px}
+.analysis select{min-width:0;flex:1;background:#101721;color:inherit;font:inherit;border:1px solid var(--line);border-radius:7px;padding:8px}
+#player{width:100%;max-height:265px;background:#101721;border-radius:8px}
+.input,.output{min-width:0}

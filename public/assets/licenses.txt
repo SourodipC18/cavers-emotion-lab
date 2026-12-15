@@ -69,3 +69,11 @@ Jerome Wu, FFmpeg and ffmpeg.wasm contributors. GPL-2.0-or-later.
 See ffmpeg-license.txt. Source and build instructions:
 https://github.com/ffmpegwasm/ffmpeg.wasm
 https://github.com/FFmpeg/FFmpeg
+
+OpenCV Zoo, YuNet face detector (2023mar). MIT, see yunet-license.txt.
+The input and output shapes were adapted to 320x320 for browser inference.
+https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+
+Progressive Teacher MobileFaceNet facial expression recognition (2022july)
+Jing Jiang and OpenCV Zoo contributors. Apache 2.0, see apache-2.0.txt.
+https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition
