@@ -1,10 +1,11 @@
+import {combine} from './combine.js';
 import {classify} from './classify.js';
 
 const sampleRate = 16000;
 const windowSize = 5 * sampleRate;
 const stride = 4 * sampleRate;
 
-export async function analyze({samples, video, length}, useText, progress, signal) {
+export async function analyze({samples, video, length, source}, useText, progress, signal) {
   const count = 1 + Math.max(0, Math.ceil((length - windowSize) / stride));
   const windows = [];
   const totals = Array(7).fill(0);
@@ -16,14 +17,33 @@ export async function analyze({samples, video, length}, useText, progress, signa
     const end = Math.min(length, start + windowSize);
     const update = message => progress('Window ' + (index + 1) + ' of ' + count + ' · ' + message);
     const range = {start:start / sampleRate, end:end / sampleRate};
-    let result;
-    if (samples) {
-      result = await classify(samples.subarray(start, end), useText, update);
-    } else {
+    const clip = samples?.subarray(start, end);
+    const hasAudio = clip && (!video || clip.some(value => Math.abs(value) > 0.00001));
+    const speech = hasAudio ? await classify(clip, useText, update) : null;
+    let face = null;
+    let visualReason;
+    if (video) {
       update('Checking facial expression…');
-      const face = await video.sample(range.start, range.end);
-      result = {mode:'face', scores:face, reason:face ? undefined : 'No clear face detected.'};
+      try {
+        face = await video.sample(range.start, range.end);
+        if (!face) visualReason = 'No clear face detected.';
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!speech) throw error;
+        visualReason = 'Facial analysis unavailable.';
+      }
+    } else if (source === 'both') {
+      visualReason = 'Video unavailable. Using speech.';
     }
+    const result = {
+      mode:speech?.mode ?? 'face',
+      text:speech?.text,
+      reason:speech?.reason ?? (!speech && source === 'both' ? 'No usable audio.' : undefined),
+      visualReason,
+      speech:speech?.scores,
+      face,
+      scores:combine(speech?.scores, face)
+    };
     signal.throwIfAborted();
     windows.push({...range, ...result});
     if (result.scores) {

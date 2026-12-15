@@ -17,6 +17,10 @@ Choose **Facial expressions only** for browser-playable video, including silent 
 
 Accuracy on conversations outside MELD, other languages, music, and multi-speaker uploads has not been measured.
 
+## Phase 4 · Speech and facial expressions
+
+**Speech + face** combines 80% of the speech scores (including recognized English text when usable) with 20% of the expression scores. Missing faces and unsupported video tracks fall back to speech. For a playable video with no usable sound, the studio uses facial expressions alone. The export includes each component and the final scores. A face in a reaction shot can be unrelated to the speaker.
+
 ## Old vs new version comparison
 
 The new default combines speech with an automatic English transcript. It correctly classified **72 more clips** across the same 1,108 MELD development videos. Both versions used the first five seconds of each audio track.

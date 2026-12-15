@@ -41,7 +41,7 @@ let job;
 function setSource() {
   const visual = $('source').value === 'face';
   $('use-text').disabled = $('sample').disabled = visual;
-  $('face-hint').hidden = !visual;
+  $('face-hint').hidden = $('source').value === 'speech';
 }
 $('source').onchange = setSource;
 setSource();
@@ -58,7 +58,8 @@ function display(result, title) {
   $('transcript').textContent = result.text || '';
   const mode = result.mode === 'face' ? 'Facial expression' : result.mode === 'combined' ? 'Audio + English transcript' : 'Audio only';
   if (!result.scores) $('winner').textContent = 'No clear face';
-  status([title, mode, result.reason].filter(Boolean).join(' · '));
+  const source = result.face && result.speech ? mode + ' + face' : mode;
+  status([title, source, result.reason, result.visualReason].filter(Boolean).join(' · '));
 }
 
 function clock(seconds) {
@@ -155,18 +156,29 @@ async function run(file) {
     const full = $('full').checked;
     let length;
     let playback = file;
-    if ($('source').value === 'face') {
+    const source = $('source').value;
+    if (source !== 'speech') {
       const {openVideo} = await import('./face.js');
-      video = await openVideo(file, signal);
-      const seconds = full ? video.duration : Math.min(5, video.duration);
-      if (seconds > 600) throw new Error('Choose a video up to 10 minutes or use preview.');
-      length = Math.round(seconds * 16000);
-    } else {
-      const media = await readMedia(file, full, progress);
-      samples = media.samples;
-      playback = media.playback;
-      length = samples.length;
+      try {
+        video = await openVideo(file, signal);
+      } catch (error) {
+        signal.throwIfAborted();
+        if (source === 'face') throw error;
+      }
     }
+    if (source !== 'face') {
+      try {
+        const media = await readMedia(file, full, progress);
+        samples = media.samples;
+        playback = media.playback;
+      } catch (error) {
+        if (!video) throw error;
+      }
+    }
+    if (samples && video && !samples.some(value => Math.abs(value) > 0.00001)) samples = null;
+    const duration = samples ? samples.length / 16000 : video.duration;
+    if (full && duration > 600) throw new Error('Choose a clip up to 10 minutes or use preview.');
+    length = Math.round((full ? duration : Math.min(5, duration)) * 16000);
     signal.throwIfAborted();
     draw();
     $('duration').textContent = (length / 16000).toFixed(2) + ' s';
@@ -174,7 +186,7 @@ async function run(file) {
     player.src = url;
     player.hidden = false;
     const {analyze} = await import('./timeline.js');
-    const report = await analyze({samples, video, length}, $('use-text').checked, progress, signal);
+    const report = await analyze({samples, video, length, source}, $('use-text').checked, progress, signal);
     signal.throwIfAborted();
     showTimeline(report, file.name);
   } catch (error) {
