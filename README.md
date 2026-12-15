@@ -84,3 +84,9 @@ The transcript classifier was fit on the 9,988 available MELD training utterance
    ```
 
 For a studio smoke test, run `node tools/check_studio.mjs http://127.0.0.1:8768/ /path/to/english-speech.mp4` after installing the evaluation dependency. The checks exercise the sample, optional MP4 input, audio parity, silence, invalid media, and a failed speech-model download.
+
+## Phase 5 · Timeline and reports
+
+The colored strip shows the top prediction for each window in chronological order. Select a segment or its timestamp to inspect the seven scores, play the interval and compare the speech and face labels when both contributed. The legend counts windows, including unscored ones. The overall label comes from duration-weighted scores.
+
+Download CSV for window times, top labels, speech modes, face availability and final scores. JSON also includes recognized words, source scores and fallback reasons. Both formats work for a single window.

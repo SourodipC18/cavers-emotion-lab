@@ -1,3 +1,4 @@
+import {renderSummary, exportReport, topLabel} from './dashboard.js';
 import {readMedia} from './decode.js';
 const $=id=>document.getElementById(id);
 const labels=['anger','disgust','fear','joy','neutral','sadness','surprise'];
@@ -54,6 +55,11 @@ $('cancel').onclick = () => {
 
 function display(result, title) {
   showScores(result.scores);
+  $('components').hidden = !(result.speech && result.face);
+  if (!$('components').hidden) {
+    $('components').textContent = 'Speech · ' + topLabel(result.speech, labels) +
+      '   /   Face · ' + topLabel(result.face, labels);
+  }
   $('recognized').hidden = !result.text;
   $('transcript').textContent = result.text || '';
   const mode = result.mode === 'face' ? 'Facial expression' : result.mode === 'combined' ? 'Audio + English transcript' : 'Audio only';
@@ -69,6 +75,12 @@ function clock(seconds) {
 
 function showTimeline(report, name) {
   const {windows, scores} = report;
+  $('timeline').hidden = false;
+  renderSummary(report, labels);
+  $('download').onclick = () => exportReport(name, labels, report, 'json');
+  $('csv').onclick = () => exportReport(name, labels, report, 'csv');
+  $('overview').hidden = windows.length === 1;
+  $('timeline').querySelector('.hint').hidden = windows.length === 1;
   if (windows.length === 1) {
     display(windows[0], name);
     return;
@@ -81,6 +93,7 @@ function showTimeline(report, name) {
     player.ontimeupdate = null;
     if (index === null) {
       showScores(scores);
+      $('components').hidden = true;
       $('recognized').hidden = true;
       $('transcript').textContent = '';
       if (!scores) $('winner').textContent = 'No clear face';
@@ -111,16 +124,7 @@ function showTimeline(report, name) {
     buttons.push(button);
     $('windows').append(button);
   });
-  $('timeline').hidden = false;
   $('overview').onclick = () => select(null);
-  $('download').onclick = () => {
-    const data = JSON.stringify({file: name, labels, ...report}, null, 2);
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
-    link.download = 'emotion-timeline.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  };
   select(null);
 }
 
@@ -130,9 +134,9 @@ async function run(file) {
   const controls = ['file', 'sample', 'use-text', 'full', 'source'];
   controls.forEach(id => { $(id).disabled = true; });
   $('cancel').hidden = false;
-  $('timeline').hidden = $('recognized').hidden = true;
+  $('components').hidden = $('timeline').hidden = $('recognized').hidden = true;
   $('windows').replaceChildren();
-  $('overview').onclick = $('download').onclick = null;
+  $('overview').onclick = $('download').onclick = $('csv').onclick = null;
   $('transcript').textContent = '';
   player.pause();
   player.ontimeupdate = null;
@@ -188,7 +192,7 @@ async function run(file) {
     const {analyze} = await import('./timeline.js');
     const report = await analyze({samples, video, length, source}, $('use-text').checked, progress, signal);
     signal.throwIfAborted();
-    showTimeline(report, file.name);
+    showTimeline({...report, source, englishTranscript:source !== 'face' && $('use-text').checked}, file.name);
   } catch (error) {
     status(signal.aborted ? 'Analysis stopped.' : error.message || 'Prediction failed.');
   } finally {
